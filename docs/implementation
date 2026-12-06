@@ -1,0 +1,104 @@
+### 1. System Architecture
+
+The simulator will consist of the following components:
+
+1. **Workload Generator:** Generates synthetic workflows and tasks.
+2. **Environment Manager:** Maintains local, AWS, and Google Cloud resource profiles.
+3. **Data Manager:** Tracks data locations, transfer sizes, and data-access constraints.
+4. **Scheduling Engine:** Implements and compares four scheduling strategies.
+5. **Execution Simulator:** Models task execution, queues, processing time, and dependencies.
+6. **Failure Manager:** Simulates environment failures and task reassignment.
+7. **Cost and Metrics Engine:** Calculates modelled costs and performance metrics.
+8. **Dashboard:** Displays scheduling decisions and experimental results.
+
+### 2. Scheduling Logic
+
+The CloudShift scheduler will estimate the completion time and cost of assigning each task to an eligible environment.
+
+Estimated completion time:
+
+T_estimated = T_queue + T_transfer + T_processing
+
+Estimated task cost:
+
+C_estimated = C_compute + C_transfer
+
+The scheduler will:
+
+- Exclude environments that violate data-handling or resource requirements.
+- Estimate task completion time and execution cost for eligible environments.
+- Identify environments expected to satisfy the task deadline.
+- Select the lowest-cost eligible environment that meets the deadline.
+- If none can meet the deadline, select the environment with the lowest estimated deadline-violation risk.
+- Reassign unfinished tasks when an environment becomes unavailable.
+
+This adaptive scheduling strategy is the primary implementation contribution.
+
+### 3. Experimental Scenarios
+
+| Experiment | Scenario | Evaluation objective |
+|---|---|---|
+| E1 | Steady workload | Compare baseline scheduling performance |
+| E2 | Bursty workload | Evaluate queueing and workload distribution |
+| E3 | Low and high data locality | Measure transfer overhead and locality benefits |
+| E4 | Simulated provider failure | Evaluate task reassignment and recovery |
+| E5 | Different resource prices and capacities | Evaluate cost and performance trade-offs |
+
+All four scheduling strategies will receive identical workload traces and failure schedules.
+
+### 4. Performance Metrics
+
+- Total modelled execution cost.
+- Average and P95 workflow completion latency.
+- Task throughput.
+- Data-transfer volume and modelled transfer charges.
+- Resource utilization.
+- Deadline-miss and task-rejection rates.
+- Recovery success rate and scheduling overhead.
+
+### 5. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Simulator and scheduling algorithms |
+| NumPy / Pandas | Workload and experiment data |
+| PySpark | Trace aggregation and partitioning analysis |
+| Matplotlib | Performance comparisons |
+| Streamlit | Local visualization dashboard |
+| Docker | Optional isolated execution environments |
+
+### 6. Implementation Schedule and Responsibilities
+
+| Week | Meghana | Kundan | Shared outcome |
+|---|---|---|---|
+| 1 | Data and cost model, workload requirements | Simulator architecture and worker model | Final architecture and workload schema |
+| 2 | Price fixtures, transfer-cost calculations, trace analysis | Execution engine and three baseline algorithms | First working scheduling comparison |
+| 3 | CloudShift adaptive scheduling and locality integration | Failure simulation and recovery | Complete core simulator |
+| 4 | Metrics, cost analysis, and dashboard | Experiments, performance graphs, and documentation | Final report and demonstration |
+
+### 7. Final Deliverables
+
+1. Python-based multi-environment scheduling simulator.
+2. Four implemented scheduling strategies.
+3. Synthetic workflow and workload generator.
+4. Simulated AWS and Google Cloud resource and pricing profiles.
+5. Data-locality and failure-recovery mechanisms.
+6. Experimental results and performance graphs.
+7. Streamlit-based results dashboard.
+8. Technical report and final class demonstration.
+
+### 8. Scope and Limitations
+
+AWS and Google Cloud will be simulated using documented pricing information and explicitly stated capacity and latency assumptions. No actual cloud resources will be provisioned.
+
+The local/private environment may use a small local Ollama benchmark as an optional reference measurement if existing hardware permits. This measurement will not be treated as a benchmark of public cloud services.
+
+PySpark will be used for local trace analysis rather than as a requirement for deploying a production distributed cluster.
+
+The project will focus on scheduling, data locality, workload distribution, cost modelling, and failure recovery. Production-grade orchestration, distributed consensus, and actual multi-cloud deployment are outside the project scope.
+
+### 9. Expected Outcome
+
+CloudShift will provide a reproducible environment for comparing distributed cloud scheduling strategies and understanding the trade-offs between execution cost, latency, data movement, resource utilization, and fault tolerance.
+
+The project will demonstrate how concepts from GFS, Dynamo, and MapReduce can inform the design of a practical adaptive cloud scheduling mechanism.

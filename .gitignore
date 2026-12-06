@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+results/spark/traces_parquet/
+.DS_Store
+.claude/
+*.egg-info/

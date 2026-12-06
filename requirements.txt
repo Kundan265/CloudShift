@@ -1,0 +1,6 @@
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+pyspark>=3.5      # requires Java 17+
+streamlit>=1.38
+pytest>=8

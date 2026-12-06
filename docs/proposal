@@ -1,0 +1,55 @@
+# CloudShift: Course-Aligned Cost-, Locality-, and Fault-Aware Scheduling in a Simulated Multi-Cloud Environment
+
+### 1. Motivation
+
+Distributed cloud applications execute workloads across multiple computing resources. Their performance depends on task scheduling, resource availability, data placement, network communication, and system failures. Selecting a computing resource based only on its advertised cost or processing capacity may result in unnecessary data transfers, overloaded resources, and increased execution latency.
+
+This project proposes CloudShift, a lightweight multi-cloud scheduling simulator that investigates how distributed task scheduling, data locality, and fault tolerance influence execution performance and operational cost.
+
+The project is inspired by concepts covered in this course, particularly data locality in Google File System (GFS), availability and failure handling in Dynamo, and parallel task execution in MapReduce.
+
+### 2. Related Work and Course Concepts
+
+Ghemawat et al.'s *The Google File System* demonstrates the importance of distributed data placement and locality-aware processing. DeCandia et al.'s *Dynamo: Amazon's Highly Available Key-value Store* explores availability and fault tolerance in distributed environments. Dean and Ghemawat's *MapReduce: Simplified Data Processing on Large Clusters* introduces parallel task execution and distributed workload processing.
+
+Building on these concepts, CloudShift will compare different task-scheduling strategies across simulated cloud environments. Its contribution is an adaptive scheduling heuristic that considers resource availability, workload, data-transfer overhead, and execution deadlines instead of relying solely on round-robin allocation or advertised resource prices.
+
+### 3. Proposed Methodology and Tools
+
+The project will develop a Python-based discrete-event simulator representing three computing environments: a local/private environment, simulated AWS resources, and simulated Google Cloud resources.
+
+Synthetic workflows will consist of dependent tasks representing compute, data retrieval, and inference workloads. Each task will have processing requirements, input-data requirements, arrival time, and deadline.
+
+Four scheduling strategies will be implemented:
+
+1. **Round-Robin:** Distributes tasks sequentially across eligible environments.
+2. **Lowest-Cost Scheduling:** Selects the eligible environment with the lowest configured unit price.
+3. **Latency-Aware Scheduling:** Selects the environment with the lowest estimated completion time.
+4. **CloudShift Adaptive Scheduling:** Considers queueing time, processing time, data-transfer overhead, resource cost, and deadlines while enforcing data-placement and resource-eligibility constraints.
+
+Worker or provider failures will also be simulated to evaluate task reassignment and recovery.
+
+The implementation will use Python for workload generation, scheduling, and simulation; local-mode PySpark for processing and analyzing experiment traces; publicly available cloud pricing information for simulated AWS and Google Cloud cost profiles; and Streamlit with Matplotlib for results visualization.
+
+No paid cloud infrastructure will be required.
+
+### 4. Timeline and Work Distribution
+
+The project will be completed over four weeks.
+
+- **Week 1:** Literature review, architecture design, workload generation, and simulation setup.
+- **Week 2:** Implementation of the simulator and three baseline scheduling strategies.
+- **Week 3:** Implementation of CloudShift adaptive scheduling, data-locality constraints, and failure recovery.
+- **Week 4:** Performance experiments, results analysis, dashboard development, and final presentation.
+
+Meghana will primarily handle data modelling, pricing and transfer-cost modelling, adaptive scheduling integration, and visualization. Kundan will primarily handle workload generation, simulation infrastructure, baseline scheduling, and failure simulation. Both members will collaborate on testing, evaluation, and documentation.
+
+### 5. Anticipated Results and Final Demonstration
+
+The project will evaluate how different scheduling strategies perform under steady and bursty workloads, varying data-locality conditions, and simulated provider failures.
+
+The evaluation will measure total modelled execution cost, average and P95 execution latency, throughput, resource utilization, data-transfer volume, deadline misses, and task recovery.
+
+The final demonstration will show task allocation across simulated environments, compare the four scheduling strategies, introduce a resource failure, and visualize the resulting performance differences.
+
+The expected contribution is an experimental evaluation of how combining data locality, workload awareness, cost, and fault tolerance can improve distributed cloud task scheduling. All simulated cloud performance results will be clearly distinguished from actual measurements.

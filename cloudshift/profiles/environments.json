@@ -1,0 +1,97 @@
+{
+  "_comment": "Simulated environment profiles. Prices are approximate on-demand list prices used as MODEL INPUTS only (USD). Capacities, speeds, bandwidths and latencies are explicit modelling assumptions, not measurements.",
+  "pricing_sources": {
+    "aws_ec2": "https://aws.amazon.com/ec2/pricing/on-demand/ (us-east-1; m5.xlarge for cpu, g4dn.xlarge for gpu)",
+    "aws_transfer": "https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer (internet egress, first 10 TB tier)",
+    "gcp_compute": "https://cloud.google.com/compute/vm-instance-pricing (us-central1; n2-standard-4 for cpu, n1-standard-4 + T4 for gpu)",
+    "gcp_transfer": "https://cloud.google.com/vpc/network-pricing (premium tier internet egress, first TB)",
+    "local": "Amortised hardware + power estimate for an on-premise server; an assumption, not a market price."
+  },
+  "environments": {
+    "local": {
+      "trusted": true,
+      "egress_price_per_gb": 0.0,
+      "pools": {
+        "cpu": {
+          "workers": 8,
+          "speed": 1.0,
+          "price_per_hour": 0.04
+        },
+        "gpu": {
+          "workers": 1,
+          "speed": 1.0,
+          "price_per_hour": 0.1
+        }
+      }
+    },
+    "aws": {
+      "trusted": false,
+      "egress_price_per_gb": 0.09,
+      "pools": {
+        "cpu": {
+          "workers": 16,
+          "speed": 1.2,
+          "price_per_hour": 0.192
+        },
+        "gpu": {
+          "workers": 4,
+          "speed": 1.5,
+          "price_per_hour": 0.526
+        }
+      }
+    },
+    "gcp": {
+      "trusted": false,
+      "egress_price_per_gb": 0.12,
+      "pools": {
+        "cpu": {
+          "workers": 16,
+          "speed": 1.15,
+          "price_per_hour": 0.194
+        },
+        "gpu": {
+          "workers": 4,
+          "speed": 1.4,
+          "price_per_hour": 0.54
+        }
+      }
+    }
+  },
+  "network": {
+    "_comment": "bandwidth in GB/s, latency (round-trip setup cost) in seconds. Same-environment access is treated as local (no transfer).",
+    "links": [
+      {
+        "a": "local",
+        "b": "aws",
+        "bandwidth_gbps": 0.1,
+        "latency_s": 0.05
+      },
+      {
+        "a": "local",
+        "b": "gcp",
+        "bandwidth_gbps": 0.1,
+        "latency_s": 0.06
+      },
+      {
+        "a": "aws",
+        "b": "gcp",
+        "bandwidth_gbps": 0.5,
+        "latency_s": 0.03
+      }
+    ]
+  },
+  "pricing_checked": {
+    "date": "2026-12-04",
+    "confirmed": {
+      "aws m5.xlarge us-east-1": "0.192 /h (instances.vantage.sh/aws/ec2/m5.xlarge)",
+      "aws g4dn.xlarge us-east-1": "0.526 /h (instances.vantage.sh/aws/ec2/g4dn.xlarge)",
+      "gcp n2-standard-4 us-central1": "0.1942 /h (gcloud-compute.com/n2-standard-4.html)",
+      "gcp n1-standard-4 us-central1": "0.19 /h (gcloud-compute.com/n1-standard-4.html); gpu pool = this + one T4"
+    },
+    "unconfirmed": [
+      "aws internet egress 0.09/GB",
+      "gcp T4 GPU ~0.35/h",
+      "gcp premium egress 0.12/GB"
+    ]
+  }
+}
