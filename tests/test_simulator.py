@@ -160,3 +160,24 @@ def test_subdeadline_includes_transfer_allowance():
             in_gb = sum(wl.datasets[d].size_gb for d in t.inputs)
             expected = wf.arrival + c.deadline_slack * (t.work + in_gb / c.ref_bandwidth_gbps)
             assert t.deadline == pytest.approx(expected)
+
+
+def test_no_redundant_lineage_rerun_after_recovery(profile):
+    # a -> b, both on AWS where the source data lives. AWS fails while b runs, so b is
+    # reassigned and a's output is lost with AWS. a cannot re-run (its source is also on
+    # AWS) and waits. When AWS recovers, a's original output is back, so a must NOT re-run.
+    d = Dataset("d", 0.1, {"aws"})
+    a_out = Dataset("a.out", 0.1, set(), producer="a")
+    b_out = Dataset("b.out", 0.01, set(), producer="b")
+    a = Task("a", "w", TaskType.COMPUTE, work=10.0, inputs=["d"], output="a.out",
+             children=["b"])
+    b = Task("b", "w", TaskType.COMPUTE, work=60.0, inputs=["a.out"], output="b.out",
+             parents=["a"])
+    wl = Workload(WorkloadConfig(), [Workflow("w", "pipeline", 0.0, math.inf, ["a", "b"])],
+                  {"a": a, "b": b}, {"d": d, "a.out": a_out, "b.out": b_out})
+    fc = FailureConfig([Outage("aws", 20.0, 30.0)], detection_delay_s=5)
+    res = simulate(profile, wl, make_scheduler("cloudshift"), fc)
+    a2, b2 = res.workload.tasks["a"], res.workload.tasks["b"]
+    assert a2.state == b2.state == TaskState.COMPLETED
+    assert a2.lineage_reruns == 0 and a2.finish_time < 20.0
+    assert b2.reassignments == 1 and b2.start_time == pytest.approx(50.0)

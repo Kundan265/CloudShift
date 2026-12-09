@@ -37,8 +37,8 @@ def experiments() -> dict[str, list[Variant]]:
         "E1": [Variant(f"rate={r}", {"rate": r}) for r in (0.2, 0.4, 0.6)],
         "E2": [Variant("steady", {"arrival": "steady"}),
                Variant("bursty", {"arrival": "bursty"}),
-               Variant("bursty-x5", {"arrival": "bursty", "burst_multiplier": 3.5,
-                                     "burst_on_s": 20, "burst_off_s": 100})],
+               Variant("bursty-sharp", {"arrival": "bursty", "burst_multiplier": 3.5,
+                                        "burst_on_s": 20, "burst_off_s": 100})],
         "E3": [Variant(f"{loc}-locality,data x{s}", {"locality": loc, "data_scale": s})
                for s in (1, 5) for loc in ("high", "low")],
         "E4": [Variant("no-failure"),
@@ -58,10 +58,23 @@ def experiments() -> dict[str, list[Variant]]:
     }
 
 
-def run_one(exp: str, variant: Variant, seed: int, n_workflows: int):
-    profile = load_profile(overrides=variant.profile)
+def _deep_merge(base: dict, extra: dict) -> dict:
+    out = dict(base)
+    for k, v in extra.items():
+        out[k] = _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def run_one(exp: str, variant: Variant, seed: int, n_workflows: int,
+            base_workload: dict | None = None, base_profile: dict | None = None):
+    """Run all strategies on one (variant, seed).
+
+    ``base_workload`` / ``base_profile`` set the reference scenario (e.g. from the
+    dashboard sidebar); the variant's own overrides are applied on top of them.
+    """
+    profile = load_profile(overrides=_deep_merge(base_profile or {}, variant.profile))
     wcfg = dataclasses.replace(WorkloadConfig(n_workflows=n_workflows, seed=seed),
-                               **variant.workload)
+                               **{**(base_workload or {}), **variant.workload})
     wl = generate(wcfg)
     horizon = wl.workflows[-1].arrival
     if variant.outages == "random":

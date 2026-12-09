@@ -13,12 +13,17 @@ See [docs/proposal](docs/proposal) and [docs/implementation](docs/implementation
 uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 source .venv/bin/activate
 
-pytest -q                                              # 29 tests
+pytest -q                                              # 30 tests
 python -m cloudshift.experiments --exp all --seeds 5   # E1–E5 -> results/<EXP>/
 python -m cloudshift.sensitivity --seeds 5             # padding sweep -> results/sensitivity/
 python analysis/spark_trace_analysis.py                # PySpark (local mode, needs Java 17+)
-streamlit run dashboard/app.py                         # dashboard
+streamlit run dashboard/app.py                         # dashboard (see below)
 ```
+
+## Dashboard
+
+* **Interactive simulation** tab: all four strategies on one scenario set by the sidebar (workload, resources, failure injection).
+* **Experiment results** tab: either the saved full runs from `results/` (fixed; the sidebar does not change them) or **"Re-run with the sidebar settings"**, which re-runs the chosen experiment with the sidebar's workload and resources as the reference scenario. Each variant then applies its own change on top. E4 uses its own outages, and saved files are not modified.
 
 ## Layout (maps to the implementation plan, §1)
 

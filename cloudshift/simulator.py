@@ -138,6 +138,15 @@ class Simulator:
             return
         if any(self.tasks[p].state != TaskState.COMPLETED for p in task.parents):
             return
+        if task.finish_time is not None and self.data.available(task.output):
+            # A lineage re-run that is no longer needed: the lost output became reachable
+            # again (its environment recovered) before the re-run was dispatched.
+            task.state = TaskState.COMPLETED
+            task.lineage_reruns -= 1
+            self._wf_done[task.workflow_id] += 1
+            for c in task.children:
+                self._try_schedule(self.tasks[c])
+            return
         waiting = False
         for ds_id in task.inputs:
             if self.data.available(ds_id):
@@ -303,6 +312,10 @@ class Simulator:
         self.env_events.append({"time": self.now, "env": env, "event": "recover"})
         self._reclaim_lost(env)
         blocked, self._blocked = self._blocked, set()
+        # Lineage re-runs still waiting to be dispatched: their original output may be
+        # reachable again now, which makes the re-run unnecessary (see _try_schedule).
+        blocked |= {tid for tid, t in self.tasks.items()
+                    if t.state == TaskState.PENDING and t.finish_time is not None}
         for tid in sorted(blocked):
             self._try_schedule(self.tasks[tid])
 

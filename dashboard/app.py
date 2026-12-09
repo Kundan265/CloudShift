@@ -13,8 +13,9 @@ import streamlit as st  # noqa: E402
 
 from cloudshift import (STRATEGIES, FailureConfig, Outage, WorkloadConfig, generate,  # noqa: E402
                         load_profile, make_scheduler, simulate)
+from cloudshift.experiments import experiments, run_one  # noqa: E402
 from cloudshift.metrics import summarize, task_frame  # noqa: E402
-from cloudshift.plots import METRICS, STRATEGY_COLORS, bar_grid  # noqa: E402
+from cloudshift.plots import E4_RECOVERY_METRICS, METRICS, STRATEGY_COLORS, bar_grid  # noqa: E402
 
 ENV_COLORS = {"local": "#6c5ce7", "aws": "#e6a03c", "gcp": "#4c78a8"}
 
@@ -101,20 +102,58 @@ with live:
 
     st.subheader("Share of completed tasks per environment")
     share = summary.set_index("strategy")[[c for c in summary.columns if c.startswith("share_")]]
-    st.bar_chart(share.rename(columns=lambda c: c[6:]), stack=True,
-                 color=[ENV_COLORS[e] for e in ("aws", "gcp", "local")])
+    share = share.rename(columns=lambda c: c[6:])
+    # Streamlit applies the colour list in column order, so build it from the columns.
+    st.bar_chart(share, stack=True, color=[ENV_COLORS[e] for e in share.columns])
+
+@st.cache_data(show_spinner="Re-running experiment with the sidebar settings…")
+def rerun_experiment(exp: str, base_workload: dict, base_profile: dict, n_workflows: int,
+                     seeds: int) -> pd.DataFrame:
+    rows = []
+    for variant in experiments()[exp]:
+        for s in range(seeds):
+            rows += run_one(exp, variant, s, n_workflows, base_workload, base_profile)[0]
+    return pd.DataFrame(rows)
+
 
 with saved:
     res_dir = ROOT / "results"
-    exps = sorted(p.name for p in res_dir.glob("E*") if (p / "summary.csv").exists())
+    source = st.radio(
+        "Results source",
+        ["Saved full runs (200 workflows, 5 seeds)", "Re-run with the sidebar settings"],
+        horizontal=True)
+    rerun = source.startswith("Re-run")
+    exps = (list(experiments()) if rerun else
+            sorted(p.name for p in res_dir.glob("E*") if (p / "summary.csv").exists()))
     if not exps:
-        st.info("No saved results. Run `python -m cloudshift.experiments --exp all`.")
+        st.info("No saved results. Run `python -m cloudshift.experiments --exp all`, "
+                "or choose 'Re-run with the sidebar settings'.")
     else:
         exp = st.selectbox("Experiment", exps)
-        summary = pd.read_csv(res_dir / exp / "summary.csv")
+        if rerun:
+            seeds = st.slider("Seeds", 1, 5, 2)
+            st.caption(
+                "Each variant starts from the sidebar's workload and resource settings, then "
+                "applies its own change (e.g. E1 sets the arrival rate, E3 locality and data "
+                "size). The sidebar's failure injection is not used: E4 defines its own outages. "
+                "Saved files in results/ are not changed.")
+            base_workload = {k: v for k, v in wcfg.items() if k not in ("n_workflows", "seed")}
+            summary = rerun_experiment(exp, base_workload, overrides, n, seeds)
+        else:
+            st.caption("Fixed results from `python -m cloudshift.experiments`; "
+                       "the sidebar settings do not change them.")
+            summary = pd.read_csv(res_dir / exp / "summary.csv")
         metric = st.selectbox("Metric", [c for c in summary.columns
                                          if c not in ("experiment", "variant", "seed", "strategy")])
         piv = summary.groupby(["variant", "strategy"], sort=False)[metric].agg(["mean", "std"])
         st.dataframe(piv.unstack("strategy").style.format("{:.3f}"), width="stretch")
-        for png in sorted((res_dir / exp).glob("*.png")):
-            st.image(str(png), width="stretch")
+        if rerun:
+            figs = [bar_grid(summary, METRICS, title=f"{exp} (sidebar settings)")]
+            if exp == "E4":
+                figs.append(bar_grid(summary, E4_RECOVERY_METRICS, title="E4 recovery"))
+            for fig in figs:
+                st.pyplot(fig)
+                plt.close(fig)
+        else:
+            for png in sorted((res_dir / exp).glob("*.png")):
+                st.image(str(png), width="stretch")

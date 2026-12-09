@@ -16,6 +16,10 @@ METRICS = [("total_cost_usd", "Modelled cost (USD)"),
            ("p95_latency_s", "P95 workflow latency (s)"),
            ("workflow_deadline_miss_rate", "Workflow deadline-miss rate"),
            ("transfer_gb", "Data transferred (GB)")]
+E4_RECOVERY_METRICS = [("reassignments", "Reassigned tasks"),
+                       ("lineage_reruns", "Lineage re-executions"),
+                       ("recovery_success_rate", "Recovery success rate"),
+                       ("wasted_cost_usd", "Wasted compute (USD)")]
 
 
 def bar_grid(summary: pd.DataFrame, metrics=METRICS, title: str = "") -> plt.Figure:
@@ -52,10 +56,7 @@ def plot_experiment(summary: pd.DataFrame, out_dir: Path) -> Path:
     fig.savefig(path, dpi=130)
     plt.close(fig)
     if exp == "E4":
-        fig = bar_grid(summary, [("reassignments", "Reassigned tasks"),
-                                 ("lineage_reruns", "Lineage re-executions"),
-                                 ("recovery_success_rate", "Recovery success rate"),
-                                 ("wasted_cost_usd", "Wasted compute (USD)")], title="E4 recovery")
+        fig = bar_grid(summary, E4_RECOVERY_METRICS, title="E4 recovery")
         fig.savefig(Path(out_dir) / "E4_recovery.png", dpi=130)
         plt.close(fig)
     return path
