@@ -55,6 +55,9 @@ def experiments() -> dict[str, list[Variant]]:
                                                          "gpu": {"workers": 2}}}),
                Variant("cheap-egress", profile={e: {"egress_price_per_gb": p * 0.25}
                                                 for e, p in base_egress.items()})],
+        # Mechanism check: only CloudShift ranks sites using the deadline, so more slack
+        # should let it pick cheaper placements while the other policies' choices stay fixed.
+        "E6": [Variant(f"slack={s}", {"deadline_slack": s}) for s in (1.5, 2.0, 3.0, 4.0, 6.0)],
     }
 
 
@@ -108,7 +111,7 @@ def run_experiment(exp: str, seeds: int, n_workflows: int, out: Path, jobs: int)
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--exp", default="all", help="E1..E5 or 'all'")
+    ap.add_argument("--exp", default="all", help="E1..E6 or 'all'")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--workflows", type=int, default=200)
     ap.add_argument("--out", type=Path, default=Path("results"))

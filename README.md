@@ -14,7 +14,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 source .venv/bin/activate
 
 pytest -q                                              # 30 tests
-python -m cloudshift.experiments --exp all --seeds 5   # E1–E5 -> results/<EXP>/
+python -m cloudshift.experiments --exp all --seeds 5   # E1–E6 -> results/<EXP>/
 python -m cloudshift.sensitivity --seeds 5             # padding sweep -> results/sensitivity/
 python analysis/spark_trace_analysis.py                # PySpark (local mode, needs Java 17+)
 streamlit run dashboard/app.py                         # dashboard (see below)
@@ -39,6 +39,7 @@ streamlit run dashboard/app.py                         # dashboard (see below)
 | Experiments E1–E5 | [cloudshift/experiments.py](cloudshift/experiments.py), [cloudshift/plots.py](cloudshift/plots.py) |
 | Trace analysis | [analysis/spark_trace_analysis.py](analysis/spark_trace_analysis.py) |
 | Dashboard | [dashboard/app.py](dashboard/app.py) |
+| Slide charts | [analysis/slide_charts.py](analysis/slide_charts.py) draws the figures in `docs/CloudShift_Revised.pptx` from `results/` |
 
 ## CloudShift heuristic
 
@@ -69,6 +70,7 @@ Task sub-deadlines are `arrival + slack × (earliest finish time on the critical
 | E3 | high/low locality × data size ×1/×5 |
 | E4 | no failure, AWS outage, local outage, slow detection (30 s), random outages |
 | E5 | baseline, GCP spot-like prices, small/large local cluster, cheap egress |
+| E6 | deadline slack 1.5 / 2 / 3 / 4 / 6 (only CloudShift ranks sites by deadline, so only its cost should move) |
 
 **Sensitivity sweep** ([cloudshift/sensitivity.py](cloudshift/sensitivity.py)): CloudShift with safety factor ∈ {0, 0.05, 0.1, 0.2, 0.4} × risk penalty ∈ {0, 15, 30, 60, 120} s on the reference workload and the E4 outage scenarios, with latency-aware as the reference.
 
